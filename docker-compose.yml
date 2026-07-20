@@ -77,6 +77,19 @@ services:
     networks:
       - jurisdesk-net
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: jurisdesk-cloudflared
+    restart: unless-stopped
+    command: tunnel run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - jurisdesk-net
+
 volumes:
   postgres_data:
   uploads_data:

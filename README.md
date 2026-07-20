@@ -39,3 +39,37 @@ docker compose exec backend npx prisma db seed
   `${BACKEND_PORT:-3000}`.
 - **frontend** — builds from `../jurisdesk-frontend` (Vite + Nginx), served on
   `${FRONTEND_PORT:-8080}`.
+- **cloudflared** — Cloudflare Tunnel connector, exposes `frontend`/`backend`
+  publicly under `karsawira.com` without opening any router ports.
+
+## Public access via Cloudflare Tunnel
+
+karsawira.com's DNS must already be on Cloudflare (it is, since
+cloudflare-pilardwijaya already tunnels another project on this domain).
+
+1. Go to **Cloudflare Zero Trust dashboard** → **Networks → Tunnels** →
+   **Create a tunnel** → name it e.g. `jurisdesk`.
+2. On the "Install connector" step, copy the tunnel token (a long string
+   after `--token` in the sample `cloudflared` command). Put it in `.env` as
+   `CLOUDFLARE_TUNNEL_TOKEN`.
+3. Still in the dashboard, add two **Public Hostnames** to this tunnel:
+   | Subdomain | Domain | Path | Service | Type |
+   |---|---|---|---|---|
+   | `jurisdesk` | `karsawira.com` | — | `http://jurisdesk-frontend:80` | HTTP |
+   | `api.jurisdesk` | `karsawira.com` | — | `http://jurisdesk-backend:3000` | HTTP |
+
+   Cloudflare creates the DNS records automatically. The `jurisdesk-frontend`
+   / `jurisdesk-backend` hostnames resolve because `cloudflared` shares the
+   `jurisdesk-net` docker network with them — no host ports involved.
+4. Confirm `.env` has:
+   ```
+   CORS_ORIGIN=https://jurisdesk.karsawira.com
+   VITE_API_URL=https://api.jurisdesk.karsawira.com
+   ```
+5. `docker compose up -d --build` (rebuilds the frontend with the new
+   `VITE_API_URL` baked in, and starts `cloudflared`).
+
+Once live, `https://jurisdesk.karsawira.com` and
+`https://api.jurisdesk.karsawira.com` should both resolve through the tunnel.
+`BACKEND_PORT` / `FRONTEND_PORT` still work for LAN-only access via the NAS
+IP if needed for debugging.
