@@ -14,8 +14,8 @@ some-parent-folder/
   jurisdesk-frontend/
 ```
 
-Postgres is **not** containerized here — the backend connects to a Postgres
-instance running on the host machine via `host.docker.internal`.
+Postgres runs as its own container in this stack, dedicated to jurisdesk and
+isolated from any other project's Postgres (e.g. pilarix-deploy's).
 
 ## Usage
 
@@ -32,7 +32,10 @@ docker compose exec backend npx prisma db seed
 
 ## Services
 
-- **backend** — builds from `../jurisdesk-backend`, runs `prisma migrate deploy`
-  then starts the NestJS app on `${BACKEND_PORT:-3000}`.
+- **postgres** — `postgres:15`, dedicated to jurisdesk, data persisted in the
+  `postgres_data` volume.
+- **backend** — builds from `../jurisdesk-backend`, waits for postgres to be
+  healthy, runs `prisma migrate deploy` then starts the NestJS app on
+  `${BACKEND_PORT:-3000}`.
 - **frontend** — builds from `../jurisdesk-frontend` (Vite + Nginx), served on
   `${FRONTEND_PORT:-8080}`.

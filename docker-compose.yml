@@ -4,26 +4,45 @@
 #   /volume1/docker/jurisdesk/jurisdesk-backend
 #   /volume1/docker/jurisdesk/jurisdesk-frontend
 #
-# Postgres is NOT containerized here — the backend connects to a Postgres
-# instance running on the host machine via host.docker.internal. Set
-# DATABASE_URL in .env accordingly.
+# Postgres IS containerized here, dedicated to jurisdesk (isolated from any
+# other stack's Postgres, e.g. pilarix-deploy's).
 #
 # Usage (from this folder):
 #   cp .env.example .env   # then edit secrets
 #   docker compose up -d --build
 
 services:
+  postgres:
+    image: postgres:15
+    container_name: jurisdesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - jurisdesk-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build:
       context: ../jurisdesk-backend
       dockerfile: Dockerfile
     container_name: jurisdesk-backend
     restart: unless-stopped
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env, e.g. postgresql://user:pass@host.docker.internal:5432/dbname?schema=jurisdesk}
+      # Keep in sync with DB_USER / DB_PASSWORD / DB_NAME above.
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       RATE_LIMIT_TTL: ${RATE_LIMIT_TTL:-60}
@@ -59,6 +78,7 @@ services:
       - jurisdesk-net
 
 volumes:
+  postgres_data:
   uploads_data:
 
 networks:
