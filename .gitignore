@@ -1,0 +1,6 @@
+.env
+node_modules
+/jurisdesk-backend
+/jurisdesk-frontend
+docker-compose.local.yml
+.vscode
