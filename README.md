@@ -52,11 +52,16 @@ cloudflare-pilardwijaya already tunnels another project on this domain).
 2. On the "Install connector" step, copy the tunnel token (a long string
    after `--token` in the sample `cloudflared` command). Put it in `.env` as
    `CLOUDFLARE_TUNNEL_TOKEN`.
-3. Still in the dashboard, add two **Public Hostnames** to this tunnel:
+3. Still in the dashboard, add two **Public Hostnames** to this tunnel. Both
+   must be **single-level** subdomains of `karsawira.com` — Cloudflare's free
+   Universal SSL cert covers `karsawira.com` and `*.karsawira.com` only, not a
+   second-level subdomain like `api.jurisdesk.karsawira.com` (that hostname
+   will show "not covered by a certificate" and fail with
+   `ERR_SSL_VERSION_OR_CIPHER_MISMATCH`):
    | Subdomain | Domain | Path | Service | Type |
    |---|---|---|---|---|
    | `jurisdesk` | `karsawira.com` | — | `http://jurisdesk-frontend:80` | HTTP |
-   | `api.jurisdesk` | `karsawira.com` | — | `http://jurisdesk-backend:3000` | HTTP |
+   | `jurisdesk-api` | `karsawira.com` | — | `http://jurisdesk-backend:3000` | HTTP |
 
    Cloudflare creates the DNS records automatically. The `jurisdesk-frontend`
    / `jurisdesk-backend` hostnames resolve because `cloudflared` shares the
@@ -64,12 +69,12 @@ cloudflare-pilardwijaya already tunnels another project on this domain).
 4. Confirm `.env` has:
    ```
    CORS_ORIGIN=https://jurisdesk.karsawira.com
-   VITE_API_URL=https://api.jurisdesk.karsawira.com
+   VITE_API_URL=https://jurisdesk-api.karsawira.com
    ```
 5. `docker compose up -d --build` (rebuilds the frontend with the new
    `VITE_API_URL` baked in, and starts `cloudflared`).
 
 Once live, `https://jurisdesk.karsawira.com` and
-`https://api.jurisdesk.karsawira.com` should both resolve through the tunnel.
+`https://jurisdesk-api.karsawira.com` should both resolve through the tunnel.
 `BACKEND_PORT` / `FRONTEND_PORT` still work for LAN-only access via the NAS
 IP if needed for debugging.
